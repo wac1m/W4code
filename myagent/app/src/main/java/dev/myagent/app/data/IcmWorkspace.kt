@@ -30,4 +30,17 @@ object IcmWorkspace {
     fun contextFor(project: File, mode: Mode): String =
         listOf("CONTEXT.md", "STATE.md", "${stageFor(mode)}/CONTEXT.md").map { File(project, it) }
             .filter { it.exists() }.joinToString("\n\n") { "## ${it.relativeTo(project)}\n${it.readText()}" }
+
+    /** System prompt for a session: mode rules + workspace layout + the current stage's ICM context. */
+    fun systemPrompt(project: File, mode: Mode): String = buildString {
+        append(mode.systemPrompt)
+        append("\n\nWorkspace: the project folder is mounted as /work in run_shell; the git repository lives in /work/repo. ")
+        append("File tool paths are relative to the project root (for example repo/src/main.kt). ")
+        append("Use update_todos to keep the task list current and keep progress summaries concise.")
+        val ctx = contextFor(project, mode)
+        if (ctx.isNotBlank()) {
+            append("\n\n")
+            append(ctx)
+        }
+    }
 }

@@ -5,6 +5,38 @@ import java.io.File
 
 /** Projects live in Documents/MyAgent so you can open them from any file manager. Needs All-files access. */
 class Workspace(val root: File = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "MyAgent")) {
-    fun project(name: String) = File(root, name).also { it.mkdirs() }
-    // TODO: guard paths so tools can't escape `root`; request MANAGE_EXTERNAL_STORAGE on first launch
+    fun project(name: String): File {
+        val safe = safeName(name)
+        return File(root, safe).also { it.mkdirs() }
+    }
+
+    fun listProjects(): List<String> =
+        root.listFiles()?.filter { it.isDirectory }?.map { it.name }?.sorted() ?: emptyList()
+
+    companion object {
+        /** Keeps project names to a single safe path segment. */
+        fun safeName(name: String): String {
+            val n = name.trim().replace(Regex("[^A-Za-z0-9._ -]"), "_").trim('.', ' ')
+            require(n.isNotEmpty()) { "Project name is empty" }
+            return n
+        }
+
+        /**
+         * Resolves [path] inside [root], rejecting anything that escapes it.
+         * Accepts the /work prefix the model sees inside the shell runtime.
+         */
+        fun resolveWithin(root: File, path: String): File {
+            val base = root.canonicalFile
+            var raw = path.trim()
+            if (raw == "/work" || raw.startsWith("/work/")) raw = raw.removePrefix("/work").trimStart('/')
+            if (raw.isEmpty()) raw = "."
+            require(!raw.startsWith("/")) { "Path must be relative to the project root: $path" }
+            val f = File(base, raw).canonicalFile
+            val basePath = base.path
+            require(f.path == basePath || f.path.startsWith(basePath + File.separator)) {
+                "Path escapes project root: $path"
+            }
+            return f
+        }
+    }
 }

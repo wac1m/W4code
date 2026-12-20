@@ -32,4 +32,7 @@ dependencies {
     // Offline English dictation (model ~40 MB goes in assets/model-en)
     implementation("com.alphacephei:vosk-android:0.3.47")
     implementation("net.java.dev.jna:jna:5.13.0@aar")
+    implementation("androidx.security:security-crypto:1.1.0")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")
 }

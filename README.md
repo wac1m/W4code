@@ -14,6 +14,19 @@ previews and diff review.
 
 ## Status
 
-`myagent/` has not been compiled yet; the CI workflow in
-`myagent/.github/workflows/build.yml` builds a debug APK on every push and
-uploads it as an Actions artifact. Getting that build green is the first step.
+`myagent/` compiles: `gradle assembleDebug` produces `app/build/outputs/apk/debug/app-debug.apk`
+(CI runs `scripts/fetch-proot.sh` first to bundle PRoot). Build-order steps 1-3 are underway:
+
+- **Providers + agent loop:** OpenAI-compatible streaming adapter (DeepSeek / OpenRouter / OpenAI
+  presets), SSE parsing, tool-call round trips, token/cache usage when reported, transient-error
+  retries, queue follow-up, stop, steer.
+- **Tools:** `read_file`, `list_dir`, `grep`, `write_file`, `edit_file`, `update_todos` and
+  `run_shell` (PRoot runtime), with project-root path guards and read-only enforcement in Plan/Review.
+- **UI:** dark token theme, live session transcript (streaming text, collapsible thought, expandable
+  tool rows with copy, error cards), todo card, queued-message chips, mode switcher, composer
+  send/stop/queue, session details sheet (rename/export, reported metrics only), Providers settings
+  screen with the API key in encrypted storage.
+
+Known gaps: sessions are in memory only (no persistence across restarts yet), no GitHub sign-in or
+Pulls, no dictation or background service, no context compaction, and the PRoot runtime has not been
+tested on a real arm64 phone. Run unit tests with `gradle testDebugUnitTest`.

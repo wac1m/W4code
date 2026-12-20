@@ -4,10 +4,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import dev.myagent.app.MyAgentApp
 
 /** Settings from the screenshots, as data. Each entry becomes a toggle, a picker, or a sub-screen. */
 private val schema: List<Pair<String, List<String>>> = listOf(
@@ -26,11 +31,28 @@ private val schema: List<Pair<String, List<String>>> = listOf(
 
 @Composable
 fun SettingsScreen(onOpen: (String) -> Unit = {}) {
+    val app = LocalContext.current.applicationContext as MyAgentApp
+    val cfg by app.settings.config.collectAsState()
     LazyColumn(Modifier.padding(16.dp)) {
         item { Text("Settings", style = MaterialTheme.typography.headlineMedium) }
+        item {
+            Text(
+                "Provider: ${cfg.name} · Model: ${cfg.model}" + if (cfg.configured) "" else " · API key missing",
+                color = if (cfg.configured) Tokens.TextSecondary else Tokens.Warning,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
         schema.forEach { (section, rows) ->
             item { Text(section, Modifier.padding(top = 20.dp), style = MaterialTheme.typography.labelLarge) }
-            items(rows) { Text(it, Modifier.clickable { onOpen(it) }.padding(vertical = 12.dp)) }   // TODO: real controls + DataStore persistence
+            items(rows) { row ->
+                val implemented = row in setOf("Providers", "Default model", "Projects", "Runtimes")
+                Text(
+                    row + if (implemented) "" else "  · soon",
+                    modifier = Modifier.clickable { onOpen(row) }.padding(vertical = 12.dp),
+                    color = if (implemented) Tokens.TextPrimary else Tokens.TextTertiary,
+                )
+            }
         }
     }
 }

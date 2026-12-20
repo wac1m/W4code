@@ -12,14 +12,17 @@ Kotlin + Jetpack Compose. Not yet compiled: the first CI run will show what need
 - `.github/workflows/build.yml` builds a debug APK on every push -> Actions -> Artifacts
 
 ## Build order
-1. Get the CI build green and install the APK.
-2. Providers + AgentLoop streaming into SessionScreen (text only).
-3. File tools + Documents access, then todos / tool rows / queue / stop.
-4. GitHub sign-in, commit & push tool, Pulls tab.
-5. Dictation, background service, settings persistence.
-6. Last and hardest: on-device Node/Python/shell runtimes (Android blocks running downloaded binaries; needs a deliberate design).
+1. [x] Get the CI build green and install the APK. (`gradle assembleDebug` + `testDebugUnitTest` pass locally; install on a device still to do.)
+2. [x] Providers + AgentLoop streaming into SessionScreen (text only) -- done, plus tool calls.
+3. [x] File tools + Documents access, then todos / tool rows / queue / stop -- tools, todos, tool rows, queue, stop and steer are implemented; path guards live in `Workspace.resolveWithin`.
+4. [ ] GitHub sign-in, commit & push tool, Pulls tab.
+5. [ ] Dictation, background service, settings persistence (provider settings + encrypted API key already persist; other settings and session persistence still TODO).
+6. [ ] Last and hardest: on-device Node/Python/shell runtimes (Android blocks running downloaded binaries; needs a deliberate design).
 
-## Runtime + ICM workspace (added)
-- `runtime/` PRoot + Alpine shell runtime (see docs/RUNTIME.md). `scripts/fetch-proot.sh` runs in CI.
-- `data/IcmWorkspace.kt` each project is an ICM-style folder: CONTEXT.md, STATE.md, numbered stages. Modes map to stages (Plan=10-plan, Code=20-build, Review=30-review) and only those files are loaded as context.
-- `runtime/RuntimeManager.install()` is now real: latest Alpine arm64 minirootfs -> SHA-256 check -> unpack -> apk add. `ui/RuntimesScreen` and the 4-tab `ui/ProjectScreen` (Sessions, Files, Changes, Terminal) follow the Pi-Bolt screenshots. Settings > Runtimes / Projects open them.
+## What exists now
+- `providers/OpenAiCompatible.kt` -- SSE streaming adapter + `SseParser`; `Provider.kt` holds the normalized `ChatMessage`/`LlmEvent`/`ToolSpec` contract.
+- `agent/AgentLoop.kt` -- streaming turn loop, tool execution, history repair after cancellation, retries (max 5), follow-up queue, stop, steer.
+- `agent/FileTools.kt` + `agent/Tools.kt` -- file tools, `update_todos`, `ToolRegistry` (blocks writes in Plan/Review).
+- `data/SettingsStore.kt` -- provider config in SharedPreferences, API key in EncryptedSharedPreferences.
+- `ui/SessionScreen.kt`, `ui/ChatsScreen.kt`, `ui/ProvidersScreen.kt`, `ui/Theme.kt` -- live session UI wired to `SessionManager`.
+- `app/src/test/...` -- JVM unit tests for the SSE parser, agent loop state transitions, and file tools.
