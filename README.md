@@ -10,12 +10,12 @@ previews and diff review.
 | Path | What it is |
 |---|---|
 | [`W4code_product_spec/`](W4code_product_spec/) | Product and UI specification — core principles, reference UI inventory, UX, architecture, security, roadmap and acceptance criteria. Start with [`docs/PRODUCT_AND_UI_SPEC.md`](W4code_product_spec/docs/PRODUCT_AND_UI_SPEC.md). |
-| [`myagent/`](myagent/) | The Android app itself: Kotlin + Jetpack Compose scaffold (agent loop, LLM providers, tools, PRoot/Alpine runtime, GitHub sign-in, offline dictation). Build notes in its [`README.md`](myagent/README.md) and [`docs/RUNTIME.md`](myagent/docs/RUNTIME.md). |
+| [`myagent/`](myagent/) | The Android app itself: Kotlin + Jetpack Compose (streaming agent loop, OpenAI-compatible providers, file tools, PRoot/Alpine runtime). GitHub sign-in, dictation and background service are planned. Build notes in its [`README.md`](myagent/README.md) and [`docs/RUNTIME.md`](myagent/docs/RUNTIME.md). |
 
 ## Status
 
 `myagent/` compiles: `gradle assembleDebug` produces `app/build/outputs/apk/debug/app-debug.apk`
-(CI runs `scripts/fetch-proot.sh` first to bundle PRoot). Build-order steps 1-3 are underway:
+(the root workflow runs `scripts/fetch-proot.sh` first to bundle PRoot). Build-order steps 1-3 are done:
 
 - **Providers + agent loop:** OpenAI-compatible streaming adapter (DeepSeek / OpenRouter / OpenAI
   presets), SSE parsing, tool-call round trips, token/cache usage when reported, transient-error
