@@ -193,6 +193,9 @@ class AgentLoop(
         }
         try {
             val system = systemPrompt(_state.value.mode)
+            // Greetings and chit-chat are answered directly: no tools are offered to the model
+            // and any tool call it still produces is ignored.
+            val allowTools = !SmallTalk.isSmallTalk(text)
             var rounds = 0
             while (currentCoroutineContext().isActive) {
                 if (rounds >= MAX_TOOL_ROUNDS) {
@@ -201,7 +204,7 @@ class AgentLoop(
                 }
                 rounds++
                 _state.update { it.copy(activity = "Thinking") }
-                val result = streamRound(provider, system)
+                val result = streamRound(provider, system, allowTools)
                 if (result.toolCalls.isEmpty()) break
                 for (call in result.toolCalls) {
                     currentCoroutineContext().ensureActive()
@@ -229,12 +232,12 @@ class AgentLoop(
 
     private data class RoundResult(val text: String, val toolCalls: List<ToolCall>)
 
-    private suspend fun streamRound(provider: LlmProvider, system: String): RoundResult {
+    private suspend fun streamRound(provider: LlmProvider, system: String, allowTools: Boolean): RoundResult {
         val messages = buildList {
             add(ChatMessage.System(system))
             addAll(history)
         }
-        val specs = tools.specs()
+        val specs = if (allowTools) tools.specs() else emptyList()
         val text = StringBuilder()
         val thinking = StringBuilder()
         val calls = mutableListOf<ToolCall>()
@@ -271,7 +274,7 @@ class AgentLoop(
                         }
                         is LlmEvent.ToolCallEvent -> {
                             emitted = true
-                            calls += ev.call
+                            if (allowTools) calls += ev.call
                         }
                         is LlmEvent.Usage -> _state.update { s ->
                             val used = ev.input + ev.output

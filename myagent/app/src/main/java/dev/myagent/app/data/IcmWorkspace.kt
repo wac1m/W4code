@@ -36,7 +36,9 @@ object IcmWorkspace {
         append(mode.systemPrompt)
         append("\n\nWorkspace: the project folder is mounted as /work in run_shell; the git repository lives in /work/repo. ")
         append("File tool paths are relative to the project root (for example repo/src/main.kt). ")
-        append("Use update_todos to keep the task list current and keep progress summaries concise.")
+        append("Use update_todos to keep the task list current and keep progress summaries concise. ")
+        append("Reply directly to greetings, thanks, small talk and general questions, without calling any tools. ")
+        append("Do not call tools just to get oriented or look around; inspect files or run commands only when the user asks for real work on the project.")
         val ctx = contextFor(project, mode)
         if (ctx.isNotBlank()) {
             append("\n\n")

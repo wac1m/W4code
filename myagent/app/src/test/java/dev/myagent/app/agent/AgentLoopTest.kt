@@ -140,7 +140,53 @@ class AgentLoopTest {
         val (messages, tools) = provider.requests.single()
         assertEquals(ChatMessage.System("system for Code"), messages.first())
         assertEquals(ChatMessage.User("hi"), messages.last())
-        assertTrue(tools.any { it.name == "write_file" })
+        // "hi" is small talk, so no tools are offered.
+        assertTrue(tools.isEmpty())
+        scope.cancel()
+    }
+
+    @Test
+    fun `small talk gets no tools and any tool call is ignored`() {
+        val scope = newScope()
+        val project = tmp.newFolder("p14")
+        val call = ToolCall(
+            id = "c1",
+            name = "write_file",
+            args = mapOf("path" to "repo/x.txt", "content" to "no"),
+            rawArgs = """{"path":"repo/x.txt","content":"no"}""",
+        )
+        val provider = ScriptedProvider(
+            config(),
+            mutableListOf(listOf(LlmEvent.ToolCallEvent(call), LlmEvent.Text("Hey! How can I help?"))),
+        )
+        val loop = build(project, provider, scope)
+
+        loop.send("hey")
+
+        assertFalse(File(project, "repo/x.txt").exists())
+        val s = loop.state.value
+        assertTrue(s.items.none { it is Item.ToolRun })
+        assertEquals(Item.User("hey"), s.items.first())
+        assertEquals(Item.Assistant("Hey! How can I help?"), s.items.last())
+        assertEquals(1, provider.requests.size)
+        assertTrue(provider.requests.single().second.isEmpty())
+        assertFalse(s.running)
+        scope.cancel()
+    }
+
+    @Test
+    fun `greeting with a real request still offers tools`() {
+        val scope = newScope()
+        val project = tmp.newFolder("p15")
+        val provider = ScriptedProvider(
+            config(),
+            mutableListOf(listOf(LlmEvent.Text("Sure."))),
+        )
+        val loop = build(project, provider, scope)
+
+        loop.send("hey, can you fix the login bug?")
+
+        assertTrue(provider.requests.single().second.any { it.name == "write_file" })
         scope.cancel()
     }
 
@@ -181,6 +227,7 @@ class AgentLoopTest {
         assertEquals(210, s.inputTokens + s.outputTokens)
 
         assertEquals(2, provider.requests.size)
+        assertTrue(provider.requests[0].second.any { it.name == "write_file" })
         val secondMessages = provider.requests[1].first
         val assistant = secondMessages.filterIsInstance<ChatMessage.Assistant>().single()
         assertEquals(listOf(call), assistant.toolCalls)
