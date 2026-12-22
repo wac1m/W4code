@@ -1,5 +1,7 @@
 package dev.myagent.app.agent
 
+import dev.myagent.app.github.GitHubApi
+import dev.myagent.app.github.GitHubPusher
 import dev.myagent.app.providers.ToolSpec
 import dev.myagent.app.runtime.RunShellTool
 import dev.myagent.app.runtime.RuntimeManager
@@ -43,18 +45,37 @@ class ToolRegistry(private val tools: List<Tool>) {
     }
 
     companion object {
-        fun default(projectDir: () -> File, runtime: RuntimeManager, onTodos: (List<Todo>) -> Unit = {}): ToolRegistry =
-            ToolRegistry(
-                listOf(
-                    RunShellTool(runtime, projectDir),
-                    ReadFileTool(projectDir),
-                    ListDirTool(projectDir),
-                    GrepTool(projectDir),
-                    WriteFileTool(projectDir),
-                    EditFileTool(projectDir),
-                    UpdateTodosTool(onTodos),
-                )
+        fun default(
+            projectDir: () -> File,
+            runtime: RuntimeManager,
+            onTodos: (List<Todo>) -> Unit = {},
+            github: GitHubApi? = null,
+            githubPusher: GitHubPusher? = null,
+            savedGitHubTarget: () -> Pair<String, String>? = { null },
+            saveGitHubTarget: (String, String) -> Unit = { _, _ -> },
+        ): ToolRegistry {
+            val tools = mutableListOf<Tool>(
+                RunShellTool(runtime, projectDir),
+                ReadFileTool(projectDir),
+                ListDirTool(projectDir),
+                GrepTool(projectDir),
+                WriteFileTool(projectDir),
+                EditFileTool(projectDir),
+                UpdateTodosTool(onTodos),
             )
+            if (github != null) {
+                val pusher = githubPusher ?: GitHubPusher(github)
+                tools += GitHubPushTool(
+                    api = github,
+                    pusher = pusher,
+                    projectDir = projectDir,
+                    savedTarget = savedGitHubTarget,
+                    saveTarget = saveGitHubTarget,
+                )
+                tools += GitHubCreateRepoTool(github)
+            }
+            return ToolRegistry(tools)
+        }
     }
 }
 

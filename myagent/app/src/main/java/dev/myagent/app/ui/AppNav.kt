@@ -85,7 +85,7 @@ fun AppNav() {
                 }
             }
             composable("pulls") {
-                PlaceholderScreen("Pulls", "Open pull requests from GitHub will appear here once GitHub sign-in is implemented.")
+                PullsScreen(onOpenGitHub = { nav.navigate("github") })
             }
             composable("usage") {
                 PlaceholderScreen("Usage", "Token and cost usage appears here once sessions report usage.")
@@ -93,12 +93,14 @@ fun AppNav() {
             composable("settings") {
                 SettingsScreen(onOpen = { entry ->
                     when (entry) {
+                        "GitHub (sign in)" -> nav.navigate("github")
                         "Runtimes" -> nav.navigate("runtimes")
                         "Projects" -> nav.navigate("projects")
                         "Providers", "Default model" -> nav.navigate("providers")
                     }
                 })
             }
+            composable("github") { GitHubScreen(onBack = { nav.popBackStack() }) }
             composable("providers") { ProvidersScreen(onBack = { nav.popBackStack() }) }
             composable("runtimes") { RuntimesScreen(onBack = { nav.popBackStack() }) }
             composable("projects") {
@@ -114,6 +116,7 @@ fun AppNav() {
                         nav.navigate("session/${loop.state.value.id}")
                     },
                     onOpenSession = { id -> nav.navigate("session/$id") },
+                    onOpenGitHub = { nav.navigate("github") },
                 )
             }
         }

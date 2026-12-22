@@ -9,11 +9,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -23,6 +26,8 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +54,10 @@ import dev.myagent.app.MyAgentApp
 import dev.myagent.app.agent.SessionState
 import dev.myagent.app.data.IcmWorkspace
 import dev.myagent.app.data.Workspace
+import dev.myagent.app.github.GitHubRepoSlug
+import dev.myagent.app.github.currentBranch
+import dev.myagent.app.github.parseGitHubRemote
+import dev.myagent.app.github.remoteOrigin
 import dev.myagent.app.runtime.RuntimeState
 import kotlinx.coroutines.launch
 import java.io.File
@@ -111,6 +120,7 @@ fun ProjectScreen(
     onBack: () -> Unit,
     onNewSession: (String) -> Unit,
     onOpenSession: (String) -> Unit,
+    onOpenGitHub: () -> Unit = {},
 ) {
     val app = LocalContext.current.applicationContext as MyAgentApp
     val dir = remember(name) { app.workspace.project(name) }
@@ -140,7 +150,7 @@ fun ProjectScreen(
             when (tab) {
                 0 -> SessionsTab(name, onNewSession = { onNewSession(name) }, onOpenSession = onOpenSession)
                 1 -> FilesTab(dir)
-                2 -> ChangesTab(dir)
+                2 -> ChangesTab(dir, name, onOpenGitHub)
                 else -> TerminalTab(dir)
             }
         }
@@ -188,21 +198,139 @@ private fun FilesTab(root: File) {
 }
 
 @Composable
-private fun ChangesTab(dir: File) {
-    val rt = (LocalContext.current.applicationContext as MyAgentApp).runtime
+private fun ChangesTab(dir: File, projectName: String, onOpenGitHub: () -> Unit) {
+    val ctx = LocalContext.current
+    val app = ctx.applicationContext as MyAgentApp
+    val rt = app.runtime
     val st by rt.state.collectAsState()
-    var out by remember { mutableStateOf("") }
+    val gh by app.settings.github.collectAsState()
     val scope = rememberCoroutineScope()
-    fun load() = scope.launch {
+    val repoRoot = remember(dir) { File(dir, "repo") }
+    val saved = remember(projectName) { app.settings.gitHubTarget(projectName) }
+    val defaultRepo = remember(projectName, gh.login) {
+        gh.login?.let { login ->
+            val slug = projectName.trim().replace(Regex("[^A-Za-z0-9._-]+"), "-").trim('-').ifEmpty { "project" }
+            "$login/$slug"
+        } ?: ""
+    }
+    var repo by remember(projectName, gh.login) {
+        mutableStateOf(
+            saved?.first
+                ?: remoteOrigin(repoRoot)?.let { parseGitHubRemote(it)?.fullName }
+                ?: defaultRepo
+        )
+    }
+    var branch by remember(projectName, gh.login) {
+        mutableStateOf(saved?.second ?: currentBranch(repoRoot) ?: "main")
+    }
+    var message by remember { mutableStateOf("Update from W4code") }
+    var pushing by remember { mutableStateOf(false) }
+    var pushStatus by remember { mutableStateOf<String?>(null) }
+    var pushError by remember { mutableStateOf<String?>(null) }
+    var out by remember { mutableStateOf("") }
+    fun loadGit() = scope.launch {
         out = rt.exec(dir, "cd repo 2>/dev/null && git status --short && git diff --stat || echo 'No git repo in repo/ yet'").second
     }
-    LaunchedEffect(st) { if (st == RuntimeState.Ready) load() }
-    Column {
-        Button({ load() }, Modifier.padding(vertical = 8.dp)) { Text("Refresh") }
+    LaunchedEffect(st) { if (st == RuntimeState.Ready) loadGit() }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text("GitHub", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+        if (!gh.signedIn) {
+            Text(
+                "Sign in to push changes from this project.",
+                color = Tokens.TextSecondary,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Button(onClick = onOpenGitHub) { Text("Open GitHub settings") }
+        } else {
+            Text("Connected as @${gh.login}", color = Tokens.Success, style = MaterialTheme.typography.bodySmall)
+            OutlinedTextField(
+                repo,
+                { repo = it; pushStatus = null; pushError = null },
+                Modifier.fillMaxWidth(),
+                label = { Text("Repository (owner/name)") },
+                singleLine = true,
+            )
+            OutlinedTextField(
+                branch,
+                { branch = it; pushStatus = null; pushError = null },
+                Modifier.fillMaxWidth(),
+                label = { Text("Branch") },
+                singleLine = true,
+            )
+            OutlinedTextField(
+                message,
+                { message = it; pushStatus = null; pushError = null },
+                Modifier.fillMaxWidth(),
+                label = { Text("Commit message") },
+                singleLine = true,
+            )
+            Button(
+                onClick = {
+                    val slug = GitHubRepoSlug.parse(repo)
+                    if (slug == null) {
+                        pushError = "Repository must be owner/name."
+                        pushStatus = null
+                        return@Button
+                    }
+                    val br = branch.trim().ifEmpty { "main" }
+                    val msg = message.trim().ifEmpty { "Update from W4code" }
+                    pushing = true
+                    pushStatus = null
+                    pushError = null
+                    scope.launch {
+                        try {
+                            val res = app.githubPusher.push(slug, br, repoRoot, msg)
+                            app.settings.saveGitHubTarget(projectName, slug.fullName, br)
+                            pushStatus = if (res.upToDate) {
+                                if (res.createdBranch) "Created branch $br at ${res.commitSha?.take(7)}."
+                                else "Already up to date on ${slug.fullName}@$br."
+                            } else {
+                                "Pushed ${res.changedCount} file change(s) to ${slug.fullName}@$br (${res.commitSha?.take(7)})."
+                            }
+                        } catch (e: Exception) {
+                            pushError = e.message ?: e.toString()
+                        } finally {
+                            pushing = false
+                        }
+                    }
+                },
+                enabled = !pushing && repo.isNotBlank(),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                if (pushing) {
+                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Tokens.Background)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Pushing…")
+                } else {
+                    Text("Push to GitHub")
+                }
+            }
+            pushStatus?.let { Text(it, color = Tokens.Success, style = MaterialTheme.typography.bodySmall) }
+            pushError?.let { Text(it, color = Tokens.Error, style = MaterialTheme.typography.bodySmall) }
+        }
+
+        HorizontalDivider(Modifier.padding(vertical = 6.dp), color = Tokens.Border)
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Git status", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Button(onClick = { loadGit() }, enabled = st == RuntimeState.Ready) { Text("Refresh") }
+        }
+        val runtimeState = st
         Text(
-            if (st == RuntimeState.Ready) out.ifBlank { "No changes" } else "Install runtimes in Settings > Runtimes",
+            when (runtimeState) {
+                RuntimeState.Ready -> out.ifBlank { "No changes" }
+                is RuntimeState.Installing -> "Runtime installing: ${runtimeState.step}"
+                is RuntimeState.Failed -> "Runtime failed: ${runtimeState.msg}"
+                else -> "Install runtimes in Settings > Runtimes to run git status."
+            },
             fontFamily = FontFamily.Monospace,
-        ) // TODO: per-file diff view + commit/push button
+            color = Tokens.TextSecondary,
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 

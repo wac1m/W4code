@@ -33,6 +33,7 @@ private val schema: List<Pair<String, List<String>>> = listOf(
 fun SettingsScreen(onOpen: (String) -> Unit = {}) {
     val app = LocalContext.current.applicationContext as MyAgentApp
     val cfg by app.settings.config.collectAsState()
+    val gh by app.settings.github.collectAsState()
     LazyColumn(Modifier.padding(16.dp)) {
         item { Text("Settings", style = MaterialTheme.typography.headlineMedium) }
         item {
@@ -46,9 +47,14 @@ fun SettingsScreen(onOpen: (String) -> Unit = {}) {
         schema.forEach { (section, rows) ->
             item { Text(section, Modifier.padding(top = 20.dp), style = MaterialTheme.typography.labelLarge) }
             items(rows) { row ->
-                val implemented = row in setOf("Providers", "Default model", "Projects", "Runtimes")
+                val implemented = row in setOf("GitHub (sign in)", "Providers", "Default model", "Projects", "Runtimes")
+                val label = when {
+                    row == "GitHub (sign in)" && gh.signedIn -> "GitHub · @${gh.login}"
+                    implemented -> row
+                    else -> "$row  · soon"
+                }
                 Text(
-                    row + if (implemented) "" else "  · soon",
+                    label,
                     modifier = Modifier.clickable { onOpen(row) }.padding(vertical = 12.dp),
                     color = if (implemented) Tokens.TextPrimary else Tokens.TextTertiary,
                 )

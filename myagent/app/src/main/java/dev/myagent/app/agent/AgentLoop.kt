@@ -399,6 +399,8 @@ class AgentLoop(
         "write_file" -> "Wrote"
         "edit_file" -> "Edited"
         "update_todos" -> "Updated"
+        "github_push" -> "Pushed"
+        "github_create_repo" -> "Created repo"
         else -> name
     }
 
@@ -408,6 +410,8 @@ class AgentLoop(
         "grep" -> args["pattern"].orEmpty() +
             (args["path"]?.takeIf { it.isNotBlank() && it != "." }?.let { " in $it" } ?: "")
         "update_todos" -> "todos"
+        "github_push" -> args["message"].orEmpty().lineSequence().firstOrNull().orEmpty().ifBlank { "repo" }
+        "github_create_repo" -> args["name"].orEmpty()
         else -> args.values.firstOrNull().orEmpty()
     }
 

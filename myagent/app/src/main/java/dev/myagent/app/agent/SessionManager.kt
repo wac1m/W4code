@@ -3,6 +3,8 @@ package dev.myagent.app.agent
 import dev.myagent.app.data.IcmWorkspace
 import dev.myagent.app.data.SettingsStore
 import dev.myagent.app.data.Workspace
+import dev.myagent.app.github.GitHubApi
+import dev.myagent.app.github.GitHubPusher
 import dev.myagent.app.providers.OpenAiCompatibleProvider
 import dev.myagent.app.runtime.RuntimeManager
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,7 +18,9 @@ class SessionManager(
     private val workspace: Workspace,
     private val runtime: RuntimeManager,
     private val settings: SettingsStore,
+    private val github: GitHubApi,
 ) {
+    private val githubPusher = GitHubPusher(github)
     private val _loops = MutableStateFlow<List<AgentLoop>>(emptyList())
     val loops: StateFlow<List<AgentLoop>> = _loops
 
@@ -34,12 +38,23 @@ class SessionManager(
             projectDir = { dir },
             runtime = runtime,
             onTodos = { todos -> loopRef?.applyTodos(todos) },
+            github = github,
+            githubPusher = githubPusher,
+            savedGitHubTarget = { settings.gitHubTarget(name) },
+            saveGitHubTarget = { repo, branch -> settings.saveGitHubTarget(name, repo, branch) },
         )
         val loop = AgentLoop(
             providerFactory = { c -> OpenAiCompatibleProvider(c) },
             config = { settings.config.value },
             tools = tools,
-            systemPrompt = { m -> IcmWorkspace.systemPrompt(dir, m) },
+            systemPrompt = { m ->
+                val gh = settings.github.value
+                val hint = if (gh.signedIn) {
+                    "\n\nGitHub is connected as @${gh.login}. Use github_push to commit and push repo/ changes when the user asks to push; " +
+                        "use github_create_repo first if they want a new GitHub repository."
+                } else ""
+                IcmWorkspace.systemPrompt(dir, m) + hint
+            },
             initial = SessionState(
                 id = UUID.randomUUID().toString().take(8),
                 title = title,
