@@ -1,0 +1,11 @@
+# Build outputs
+*.apk
+build/
+.gradle/
+.kotlin/
+local.properties
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store

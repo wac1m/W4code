@@ -12,6 +12,20 @@ previews and diff review.
 | [`W4code_product_spec/`](W4code_product_spec/) | Product and UI specification — core principles, reference UI inventory, UX, architecture, security, roadmap and acceptance criteria. Start with [`docs/PRODUCT_AND_UI_SPEC.md`](W4code_product_spec/docs/PRODUCT_AND_UI_SPEC.md). |
 | [`myagent/`](myagent/) | The Android app itself: Kotlin + Jetpack Compose (streaming agent loop, OpenAI-compatible providers, file tools, PRoot/Alpine runtime). GitHub sign-in, dictation and background service are planned. Build notes in its [`README.md`](myagent/README.md) and [`docs/RUNTIME.md`](myagent/docs/RUNTIME.md). |
 
+## Quick start
+
+Requires JDK 17 and Android SDK 35.
+
+```bash
+cd myagent
+bash scripts/fetch-proot.sh
+gradle testDebugUnitTest
+gradle assembleDebug
+adb install app/build/outputs/apk/debug/app-debug.apk
+```
+
+The debug APK installs as `dev.myagent.app` (label `MyAgent`, version `0.1.0`).
+
 ## Status
 
 `myagent/` compiles: `gradle assembleDebug` produces `app/build/outputs/apk/debug/app-debug.apk`
