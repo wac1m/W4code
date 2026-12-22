@@ -7,6 +7,7 @@ import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,6 +68,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -90,6 +92,8 @@ import dev.myagent.app.agent.QueuedMsg
 import dev.myagent.app.agent.SessionState
 import dev.myagent.app.agent.Todo
 import dev.myagent.app.agent.TodoState
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -103,12 +107,19 @@ fun SessionScreen(loop: AgentLoop, onBack: () -> Unit, onOpenProviders: () -> Un
     val listState = rememberLazyListState()
     val ctx = LocalContext.current
 
-    // Follow new activity only when the user is already at the bottom; never steal their scroll position.
+    // Follow new activity only while the user is at the bottom; never steal their scroll position.
+    // `follow` is cleared when the user drags the transcript and re-armed once they scroll back to the end.
     val itemCount = state.items.size
-    LaunchedEffect(itemCount, state.running) {
-        if (itemCount > 0 && !listState.canScrollForward) {
-            listState.animateScrollToItem(itemCount - 1)
+    var follow by remember { mutableStateOf(true) }
+    LaunchedEffect(listState) {
+        launch {
+            listState.interactionSource.interactions.collect { if (it is DragInteraction.Start) follow = false }
         }
+        snapshotFlow { listState.isScrollInProgress to listState.canScrollForward }
+            .collect { (scrolling, forward) -> if (!scrolling && !forward) follow = true }
+    }
+    LaunchedEffect(itemCount, state.running) {
+        if (itemCount > 0 && follow) listState.animateScrollToItem(itemCount - 1)
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {

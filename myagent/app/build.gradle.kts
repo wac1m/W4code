@@ -15,7 +15,13 @@ android {
     }
     buildFeatures { compose = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-    packaging { jniLibs { useLegacyPackaging = true } } // keeps libproot.so extracted & executable
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true // keeps libproot.so extracted & executable
+            // Prebuilt PRoot libs are patched/laid out for bionic; AGP's strip breaks their phdr alignment.
+            keepDebugSymbols += listOf("**/libproot.so", "**/libproot-loader.so", "**/libtalloc.so", "**/libandroid-shmem.so")
+        }
+    }
     kotlinOptions { jvmTarget = "17" }
 }
 dependencies {

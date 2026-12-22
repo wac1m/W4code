@@ -72,7 +72,11 @@ class RuntimeManager(private val ctx: Context) {
             "-b", "/dev", "-b", "/proc", "-b", "/sys", "-b", "${projectDir.path}:/work", "-w", "/work",
             "/usr/bin/env", "-i", "HOME=/root", "TERM=xterm-256color", "LANG=C.UTF-8",
             "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "/bin/sh", "-c", cmd)
-        return args to mapOf("PROOT_LOADER" to "$libDir/libproot-loader.so", "PROOT_TMP_DIR" to ctx.cacheDir.path, "LD_LIBRARY_PATH" to libDir)
+        return args to mapOf(
+            "PROOT_LOADER" to "$libDir/libproot-loader.so",
+            "PROOT_TMP_DIR" to ctx.cacheDir.path,
+            "LD_LIBRARY_PATH" to libDir,
+        )
     }
 
     private fun get(url: String) = http.newCall(Request.Builder().url(url).build()).execute().use { check(it.isSuccessful) { "HTTP ${it.code} for $url" }; it.body!!.string() }
