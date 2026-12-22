@@ -24,7 +24,7 @@ gradle assembleDebug
 adb install app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The debug APK installs as `dev.myagent.app` (label `MyAgent`, version `0.1.0`).
+The debug APK installs as `dev.myagent.app` (label `W4`, version `0.1.0`).
 
 ## Status
 

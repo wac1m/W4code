@@ -665,7 +665,7 @@ private fun SessionDetails(state: SessionState, onRename: () -> Unit, onExport: 
         InfoRow("Model", state.model.ifBlank { "Not configured" })
         InfoRow("Mode", state.mode.label)
         InfoRow("Thinking", state.thinking)
-        InfoRow("Folder", "Documents/MyAgent/${state.project.ifBlank { "Scratchpad" }}")
+        InfoRow("Folder", "Documents/W4/${state.project.ifBlank { "Scratchpad" }}")
         HorizontalDivider(color = Tokens.Border)
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -729,7 +729,7 @@ private fun RenameDialog(current: String, onDismiss: () -> Unit, onConfirm: (Str
 
 private fun copyToClipboard(ctx: Context, text: String) {
     val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    cm.setPrimaryClip(ClipData.newPlainText("MyAgent output", text))
+    cm.setPrimaryClip(ClipData.newPlainText("W4 output", text))
 }
 
 private fun shareText(ctx: Context, text: String) {

@@ -1,4 +1,4 @@
-# MyAgent — Android AI coding-agent app
+# W4 (MyAgent) — Android AI coding-agent app
 
 Kotlin + Jetpack Compose. Builds with `gradle assembleDebug` (JDK 17, Android SDK 35); CI builds a
 debug APK on every push -> Actions -> Artifacts. The workflow lives at the repository root
@@ -9,7 +9,7 @@ debug APK on every push -> Actions -> Artifacts. The workflow lives at the repos
 - `agent/` modes (Code/Plan/Review), session model, agent loop, tools, session manager
 - `providers/` LLM providers (OpenAI-compatible first)
 - `github/` GitHub sign-in, REST Git Data push, sync/ignore helpers (`GitHubApi`, `GitHubPusher`, `GitHubSync`)
-- `data/Workspace.kt` projects in `Documents/MyAgent` (All-files access)
+- `data/Workspace.kt` projects in `Documents/W4` (All-files access)
 - `runtime/` PRoot + Alpine shell runtime (see `docs/RUNTIME.md`)
 - `scripts/fetch-proot.sh` fetches the arm64 PRoot binaries (run by CI before `assembleDebug`)
 - `app/src/test/` JVM unit tests (`gradle testDebugUnitTest`)

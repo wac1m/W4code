@@ -33,7 +33,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 
-/** True when the app can read and write project files in Documents/MyAgent. */
+/** True when the app can read and write project files in Documents/W4. */
 fun hasStorageAccess(ctx: Context): Boolean =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         Environment.isExternalStorageManager()
@@ -116,10 +116,10 @@ fun StoragePermissionGate(content: @Composable () -> Unit) {
         text = {
             Text(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    "MyAgent stores projects, sessions and pushed repos in Documents/MyAgent. " +
-                        "Tap Allow access, then turn on \"Allow access to manage all files\" for MyAgent."
+                    "W4 stores projects, sessions and pushed repos in Documents/W4. " +
+                        "Tap Allow access, then turn on \"Allow access to manage all files\" for W4."
                 } else {
-                    "MyAgent stores projects, sessions and pushed repos in Documents/MyAgent. " +
+                    "W4 stores projects, sessions and pushed repos in Documents/W4. " +
                         "Allow storage access to continue."
                 }
             )

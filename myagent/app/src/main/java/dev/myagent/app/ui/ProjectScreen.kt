@@ -146,7 +146,7 @@ fun ProjectScreen(
                 IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
                 Text(name, style = MaterialTheme.typography.headlineMedium)
             }
-            Text("Documents/MyAgent/$name", fontFamily = FontFamily.Monospace, color = Tokens.TextSecondary, style = MaterialTheme.typography.bodySmall)
+            Text("Documents/W4/$name", fontFamily = FontFamily.Monospace, color = Tokens.TextSecondary, style = MaterialTheme.typography.bodySmall)
             when (tab) {
                 0 -> SessionsTab(name, onNewSession = { onNewSession(name) }, onOpenSession = onOpenSession)
                 1 -> FilesTab(dir)
