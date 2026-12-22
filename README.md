@@ -44,3 +44,7 @@ The debug APK installs as `dev.myagent.app` (label `MyAgent`, version `0.1.0`).
 Known gaps: sessions are in memory only (no persistence across restarts yet), no GitHub sign-in or
 Pulls, no dictation or background service, no context compaction, and the PRoot runtime has not been
 tested on a real arm64 phone. Run unit tests with `gradle testDebugUnitTest`.
+
+## License
+
+[MIT](LICENSE) — free to use, modify, distribute, or sell.
